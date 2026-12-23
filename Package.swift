@@ -17,7 +17,9 @@ let package = Package(
             path: ".",
             exclude: [
                 "LICENSE",
+                "NOTICE",
                 "README.md",
+                "CONTRIBUTING.md",
                 "SECURITY.md",
                 "build.sh",
                 "Config",

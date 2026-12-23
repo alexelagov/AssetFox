@@ -1,7 +1,6 @@
-# Public Repository Checklist
+# Release Checklist
 
-Use this checklist before changing the GitHub repository visibility from private
-to public.
+This repository is public. Use this checklist before publishing a release.
 
 ## Required checks
 
@@ -15,7 +14,7 @@ to public.
   - `*.dmg`
   - `*.pkg`
 - Run a secret scan against the full Git history. Prefer `gitleaks` or GitHub
-  secret scanning before changing visibility.
+  secret scanning.
 - Rotate any credential that may have appeared in terminal output, logs,
   screenshots, or old commits.
 - Confirm telemetry uses only a limited client-safe key. Never ship a Supabase
@@ -28,7 +27,10 @@ to public.
   public launch if it is not intentionally exposed.
 - Confirm bundled third-party binaries are allowed to be redistributed and have
   attribution in `AssetFox/OpenSourceLicenses.txt`.
-- Confirm the repository license matches the intended sharing model.
+- If the build bundles `ffmpeg` and `ffprobe`, check how they were built:
+  `ffmpeg -version | grep configuration`. A build with `--enable-gpl` (Homebrew's
+  is one) brings GPL obligations: include the GPL text and offer the matching
+  source, or leave the tools out and let people install FFmpeg themselves.
 
 ## Telemetry stance
 
@@ -55,7 +57,7 @@ rate limiting before broader distribution.
 Do not commit packaged apps or zips to the repository. Publish distributable
 builds through GitHub Releases or another release channel.
 
-## After changing visibility
+## Repository settings
 
 - Enable GitHub secret scanning if available.
 - Enable branch protection on `main`.

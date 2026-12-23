@@ -1,0 +1,10 @@
+AssetFox
+Copyright 2026 Alex Elagov
+
+This product includes MediaInfoLib, Copyright (c) 2002-2026 MediaArea.net SARL,
+under the BSD 2-Clause License. The full text is in
+AssetFox/OpenSourceLicenses.txt.
+
+AssetFox runs FFmpeg and ffprobe as separate programs. This repository does not
+contain them. A build that includes them must also carry their license terms;
+see docs/FFmpeg-Tools.md.

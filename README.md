@@ -1,132 +1,98 @@
 # AssetFox
 
-Version: `0.4.3`
-Build: `12`
-Channel: `Alpha MVP`
-Platform: `macOS 15+`
+A free macOS app that checks, copies and inspects media files for people who
+deliver video: editors, assistant editors, post producers.
 
-AssetFox is a native macOS post-production toolkit for checking, collecting, ingesting, and inspecting media files. It is built as a single desktop app with a sidebar workflow for post-production operators.
+It answers the questions that come up right before a delivery:
 
-## Repository Status
+- Is there a black or frozen frame in one of these exports?
+- Do the 16:9, 9:16 and 1:1 versions cut in the same places?
+- Did every file copy across intact?
+- What exactly is this file: codec, frame rate, bit depth, audio layout?
 
-This repository is prepared for public visibility with telemetry secrets and release artifacts kept out of the tracked source tree. Before changing GitHub visibility, run the [Public Repository Checklist](docs/PUBLIC_RELEASE_CHECKLIST.md).
+Everything runs on your Mac. Your media is never uploaded.
 
-## Main Features
+> **Status: alpha (0.4.3).** It is used on real post-production work, but expect
+> rough edges, and please [report them](https://github.com/alexelagov/AssetFox/issues).
 
-- `Quality Check`: compare multiple video exports with synchronized playback, frame stepping, reference-based cut checks, black/freeze detection, timeline findings, raw FFmpeg diagnostics, and TXT export of QC results.
-- `Ingest`: copy files from multiple sources to a destination with preflight checks, optional SHA-256 verification, conflict handling, cancellation, partial progress preservation, and TXT/CSV/JSON reports.
-- `Duplicate Finder`: scan folders for exact duplicate files, review duplicate sets, quarantine or trash selected duplicates, and export CSV results.
-- `Collect Media`: collect media from Premiere FCP XML or native `.prproj` files, filter FCP XML paths to supported media assets, merge XML/project references, relink sources, and report missing or skipped media.
-- `Media Info`: inspect technical metadata for video, audio, image, RAW, MOV, MXF, and other media files, with compare mode for checking differences between files.
-- `About`: show version/build, MediaInfoLib status, FFmpeg/ffprobe availability, and anonymous analytics controls.
-- `assetfox-cli`: headless command-line companion (`swift build`) exposing the same inspection and quality-check engines as JSON for automation. See [docs/CLI.md](docs/CLI.md).
+## What it does
 
-## Current Release Notes
+| Tool | What you use it for |
+|---|---|
+| **Quality Check** | Play several exports in sync, step frame by frame, find black and frozen frames, and compare cuts against a reference. Export the findings as text. |
+| **Ingest** | Copy from several sources to one destination, with a check before the copy, optional SHA-256 verification after it, and a TXT, CSV or JSON report. |
+| **Duplicate Finder** | Find identical files, review them, then move the extras to quarantine or the Trash. |
+| **Collect Media** | Gather the media a Premiere project (`.prproj`) or FCP XML uses, relink moved sources, and list what is missing. |
+| **Media Info** | Read the technical details of video, audio, image, RAW, MOV and MXF files, and compare files side by side. |
+| **`assetfox-cli`** | The same inspection and quality checks on the command line, with JSON output for scripts. |
 
-`0.4.3` / build `12` focuses on release hardening:
+## Install
 
-- FCP XML collection is restricted to supported media extensions through `CollectMediaPathFilter`.
-- Unsupported FCP XML file URLs are skipped with the report reason `unsupported media extension ignored`.
-- Parser security coverage lives in `Tests/CollectMediaXMLParserSecurityTests.swift`.
-- `script/test_collect_media_xml_parser.sh` runs the standalone parser security test.
-- Internal release builds use `script/build_release.sh` for versioned self-contained artifacts.
-- Privacy-conscious telemetry is anonymous, opt-out capable, and does not collect file names, file paths, media content, project names, raw FFmpeg output, or user-entered text.
+You need macOS 15 or later.
 
-## Build And Transfer
-
-For quick local packaging (needs full Xcode 16+; it builds through `AssetFox.xcodeproj` and finds `/Applications/Xcode.app` even when `xcode-select` points at Command Line Tools):
+**1. Get FFmpeg.** Quality Check uses `ffmpeg` and `ffprobe`. With
+[Homebrew](https://brew.sh):
 
 ```bash
+brew install ffmpeg
+```
+
+Without FFmpeg the app still opens, and Quality Check tells you it is missing.
+
+**2. Build the app.** You need Xcode 16 or later.
+
+```bash
+git clone https://github.com/alexelagov/AssetFox.git
+cd AssetFox
 bash build.sh
 ```
 
-The package script creates:
+This puts `AssetFox.app` and `AssetFox-macos.zip` on your Desktop.
 
-- `~/Desktop/AssetFox.app`
-- `~/Desktop/AssetFox-macos.zip`
+The app is not notarized by Apple. If macOS blocks the first launch, open
+System Settings > Privacy & Security and choose **Open Anyway**.
 
-For internal self-contained release builds, configure telemetry and FFmpeg tools first, then run:
+## Command line
 
-```bash
-./script/build_release.sh
-```
-
-The release script creates versioned artifacts:
-
-```text
-dist/AssetFox-<version>-build<build>-self-contained/AssetFox.app
-dist/AssetFox-<version>-build<build>-self-contained.zip
-dist/AssetFox.app
-dist/AssetFox-macos.zip
-```
-
-The app bundle is ad-hoc signed before zipping. For transfer to another Mac, copy the zip, unzip it, and open the app. If Gatekeeper blocks first launch, use `Open Anyway` in macOS Security settings.
-
-## Development Notes
-
-- Open `AssetFox.xcodeproj` in Xcode for full IDE work.
-- The app uses one macOS window with a `NavigationSplitView` sidebar.
-- Root navigation lives in `AssetFox/Sources/Root`.
-- `Quality Check` lives under `AssetFox/Sources/QualityCheck`.
-- `Collect Media` contracts, parsers, services, view models, and views live under `AssetFox/Sources/CollectMedia`.
-- `Ingest` lives under `AssetFox/Sources/Ingest`.
-- `Media Info` lives under `AssetFox/Sources/MediaInfo`.
-- Runtime lookup helpers live under `AssetFox/Sources/Runtime`.
-- Anonymous analytics lives under `AssetFox/Sources/Telemetry`.
-- No Python runtime is embedded in the macOS app target.
-
-## Verification
-
-Run the Collect Media parser security test — as a package target (the same
-sources, reached through the symlinks in `Tests/Compiled/`):
+The command-line tool needs only Apple's Command Line Tools, not full Xcode.
 
 ```bash
-swift run assetfox-tests
+swift build -c release --product assetfox-cli
+
+# Is everything it needs installed?
+.build/release/assetfox-cli doctor --pretty
+
+# What is this file?
+.build/release/assetfox-cli inspect --pretty master.mov
+
+# Check two exports against a reference
+.build/release/assetfox-cli qc --reference master_16x9.mov --pretty social_9x16.mp4 social_1x1.mp4
 ```
 
-or standalone via bare `swiftc` (no SwiftPM):
+Every command prints one JSON object. The full format is in [docs/CLI.md](docs/CLI.md).
 
-```bash
-script/test_collect_media_xml_parser.sh
-```
+## Privacy
 
-`build.sh` runs the tests before packaging, so a red parser cannot ship.
-The runner is an executable, not a `testTarget`, on purpose: this machine
-builds with plain Command Line Tools, which ship neither XCTest nor
-swift-testing, so `swift test` cannot compile a test bundle here.
+A build you make from this repository sends nothing: it has no analytics
+address or key in it.
 
-See [docs/SMOKE_TEST.md](docs/SMOKE_TEST.md) for the full launch and feature checklist.
+Release builds made by the maintainer can send anonymous usage counts, such as
+"a quality check finished" and how many findings it had. They never include
+file names, paths, project names, media or anything you type. You can turn this
+off in **About > Share anonymous usage analytics**. The complete list of events
+is in [`TelemetryService.swift`](AssetFox/Sources/Telemetry/TelemetryService.swift).
 
-## Supporting Docs
+## Contributing
 
-- [Headless CLI](docs/CLI.md)
-- [Smoke Test](docs/SMOKE_TEST.md)
-- [FFmpeg Tool Placement](docs/FFmpeg-Tools.md)
-- [MediaInfoLib Embedding](docs/MediaInfoLib-Embedding.md)
-- [Telemetry Build Setup](docs/telemetry-build.md)
-- [Public Repository Checklist](docs/PUBLIC_RELEASE_CHECKLIST.md)
+Bug reports, ideas and pull requests are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md), which also has the code map. For security
+problems, follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
-## Layout
+## License
 
-```text
-AssetFox/
-├── AssetFox.xcodeproj/
-├── AssetFox/
-│   ├── Sources/
-│   │   ├── Root/
-│   │   ├── QualityCheck/
-│   │   ├── CollectMedia/
-│   │   ├── Ingest/
-│   │   ├── MediaInfo/
-│   │   ├── Runtime/
-│   │   ├── Telemetry/
-│   │   ├── Models/
-│   │   ├── Services/
-│   │   └── Views/
-│   └── Info.plist
-├── docs/
-├── script/
-├── Tests/
-├── build.sh
-└── README.md
-```
+AssetFox is open source under the [Apache License 2.0](LICENSE). You can use,
+change and share it, including commercially. The license does not cover the
+AssetFox name or icon.
+
+It includes MediaInfoLib by MediaArea.net SARL, under the BSD 2-Clause License.
+See [NOTICE](NOTICE) and [OpenSourceLicenses.txt](AssetFox/OpenSourceLicenses.txt).

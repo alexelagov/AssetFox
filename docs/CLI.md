@@ -5,8 +5,8 @@ quality-check engines (`MediaInfoInspector`, `MediaInfoLibService`,
 `QualityCheckAnalyzer`) so command-line runs and app runs report the same
 values from the same code.
 
-Primary consumer: the PM Studio deliverables-check service, which shells out
-to this binary and parses the JSON contract below.
+It is made for scripts and services that check deliveries: they run this binary
+and read the JSON described below.
 
 ## Build
 
